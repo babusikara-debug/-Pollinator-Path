@@ -66,9 +66,13 @@ export class FloweringZone {
   }
 }
 
-export function renderMeadowEnvironment(ctx, width, height, zones = [], elapsedTime = 0) {
+export function renderMeadowEnvironment(ctx, width, height, zones = [], elapsedTime = 0, theme = null) {
   // Subtle sunlit meadow patches
   ctx.save();
+  if (theme && theme.tint) {
+    ctx.fillStyle = theme.tint;
+    ctx.fillRect(0, 0, width, height);
+  }
   const sunGrad = ctx.createRadialGradient(width * 0.15, height * 0.15, 20, width * 0.15, height * 0.15, 360);
   sunGrad.addColorStop(0, 'rgba(242, 183, 5, 0.12)');
   sunGrad.addColorStop(1, 'rgba(242, 183, 5, 0)');
