@@ -1,5 +1,6 @@
 import { FloweringZone } from './environment.js';
-import { StaticObstacle } from './collisionSystem.js';
+import { StaticObstacle, MovingObstacle } from './collisionSystem.js';
+import { DynamicHazard } from './hazards.js';
 import { WindZone } from './windSystem.js';
 
 export function createLevel4() {
@@ -24,8 +25,13 @@ export function createLevel4() {
       new StaticObstacle({ x: 640, y: 140, width: 34, height: 130, kind: 'bramble' }),
       new StaticObstacle({ x: 640, y: 330, width: 34, height: 130, kind: 'bramble' })
     ],
-    movingObstacles: [],
-    hazards: [],
+    movingObstacles: [
+      new MovingObstacle({ x1: 440, y1: 230, x2: 440, y2: 330, width: 32, height: 70, speed: 90, phase: 0.3, kind: 'rock' })
+    ],
+    hazards: [
+      new DynamicHazard({ x1: 740, y1: 120, x2: 740, y2: 480, speed: 155, phase: 0.1 }),
+      new DynamicHazard({ x1: 200, y1: 110, x2: 200, y2: 490, speed: 135, phase: 0.7 })
+    ],
     windZones: [
       new WindZone({ x: 320, y: 60, width: 280, height: 140, fx: 65, fy: 0 }),
       new WindZone({ x: 320, y: 400, width: 280, height: 140, fx: -65, fy: 0 })
