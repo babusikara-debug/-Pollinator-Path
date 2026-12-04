@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pollinator Path (G0488)</title>
+  <link rel="stylesheet" href="css/pollinator.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="game-header">
+      <div class="brand">
+        <h1>Pollinator Path</h1>
+        <span class="badge">G0488</span>
+      </div>
+      <div class="hud-bar" role="status" aria-live="polite">
+        <div class="hud-item">
+          <span class="hud-label">Level</span>
+          <span id="hudLevel" class="hud-value">1</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Score</span>
+          <span id="hudScore" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Time</span>
+          <span id="hudTimer" class="hud-value">00:00</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Pollinated</span>
+          <span id="hudPollinated" class="hud-value">0 / 0</span>
+        </div>
+      </div>
+      <div class="header-controls">
+        <button id="btnPause" type="button" class="control-btn" aria-label="Pause game">Pause</button>
+        <button id="btnRestart" type="button" class="control-btn" aria-label="Restart level">Restart</button>
+        <button id="btnMute" type="button" class="control-btn" aria-label="Toggle sound">Sound: On</button>
+      </div>
+    </header>
+
+    <main class="game-main">
+      <div id="canvasContainer" class="canvas-container">
+        <canvas id="gameCanvas" width="960" height="600" aria-label="Pollinator Path game canvas"></canvas>
+
+        <section id="overlayStart" class="overlay-panel" aria-hidden="false">
+          <h2>Pollinator Path</h2>
+          <p>Guide insects between flowering zones efficiently while avoiding obstacles and hazards.</p>
+          <button id="btnStartGame" type="button" class="primary-btn">Start Level 1</button>
+        </section>
+
+        <section id="overlayPause" class="overlay-panel hidden" aria-hidden="true">
+          <h2>Game Paused</h2>
+          <p>Take a breather. Ready to continue guiding the pollinators?</p>
+          <button id="btnResumeGame" type="button" class="primary-btn">Resume</button>
+        </section>
+
+        <section id="overlayWin" class="overlay-panel hidden" aria-hidden="true">
+          <h2 id="winTitle">Level Complete!</h2>
+          <p id="winSummary">All flowering zones pollinated efficiently.</p>
+          <div class="overlay-actions">
+            <button id="btnNextLevel" type="button" class="primary-btn">Next Level</button>
+            <button id="btnReplayWin" type="button" class="secondary-btn">Replay</button>
+          </div>
+        </section>
+
+        <section id="overlayLose" class="overlay-panel hidden" aria-hidden="true">
+          <h2>Path Interrupted</h2>
+          <p id="loseSummary">A pollinator hit an obstacle or time ran out.</p>
+          <button id="btnRetryLevel" type="button" class="primary-btn">Try Again</button>
+        </section>
+      </div>
+    </main>
+
+    <footer class="game-footer">
+      <p>Controls: Click &amp; drag or use Arrow Keys / WASD to guide pollinators between flowering zones.</p>
+    </footer>
+  </div>
+
+  <script type="module" src="js/pollinator/main.js"></script>
+</body>
+</html>
