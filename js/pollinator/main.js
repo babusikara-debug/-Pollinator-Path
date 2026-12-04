@@ -3,6 +3,7 @@ import { CanvasEngine } from './canvasEngine.js';
 import { GAME_STATES, StateManager } from './stateManager.js';
 import { FloweringZone, renderMeadowEnvironment } from './environment.js';
 import { Insect } from './insect.js';
+import { InputController } from './inputController.js';
 
 function renderBaseGrid(ctx, width, height) {
   ctx.save();
@@ -95,6 +96,7 @@ function initGame() {
   ];
 
   const insect = new Insect({ x: 150, y: 300 });
+  const input = new InputController(canvas, engine);
 
   engine.start(
     (dt) => {
@@ -102,6 +104,18 @@ function initGame() {
       for (const zone of zones) {
         zone.update(dt);
       }
+
+      if (stateManager.state === GAME_STATES.PLAYING) {
+        const { dx, dy } = input.getMovementVector(insect);
+        insect.vx = dx * insect.speed;
+        insect.vy = dy * insect.speed;
+        insect.x = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_WIDTH - insect.radius, insect.x + insect.vx * dt));
+        insect.y = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_HEIGHT - insect.radius, insect.y + insect.vy * dt));
+      } else {
+        insect.vx = 0;
+        insect.vy = 0;
+      }
+
       insect.update(dt);
     },
     (ctx, width, height) => {
