@@ -5,6 +5,7 @@ import { FloweringZone, renderMeadowEnvironment } from './environment.js';
 import { Insect } from './insect.js';
 import { InputController } from './inputController.js';
 import { PollinationSystem } from './pollinationSystem.js';
+import { StaticObstacle, checkObstacleCollisions } from './collisionSystem.js';
 
 function renderBaseGrid(ctx, width, height) {
   ctx.save();
@@ -99,6 +100,10 @@ function initGame() {
   const insect = new Insect({ x: 150, y: 300 });
   const input = new InputController(canvas, engine);
   const pollination = new PollinationSystem();
+  const obstacles = [
+    new StaticObstacle({ x: 310, y: 120, width: 36, height: 220, kind: 'bramble' }),
+    new StaticObstacle({ x: 610, y: 260, width: 38, height: 220, kind: 'rock' })
+  ];
 
   engine.start(
     (dt) => {
@@ -113,7 +118,12 @@ function initGame() {
         insect.vy = dy * insect.speed;
         insect.x = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_WIDTH - insect.radius, insect.x + insect.vx * dt));
         insect.y = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_HEIGHT - insect.radius, insect.y + insect.vy * dt));
-        pollination.update(dt, insect, zones, stateManager);
+
+        if (checkObstacleCollisions(insect, obstacles)) {
+          stateManager.lose();
+        } else {
+          pollination.update(dt, insect, zones, stateManager);
+        }
       } else {
         insect.vx = 0;
         insect.vy = 0;
@@ -123,6 +133,9 @@ function initGame() {
     },
     (ctx, width, height) => {
       renderMeadowEnvironment(ctx, width, height, zones, stateManager.elapsedTime);
+      for (const obstacle of obstacles) {
+        obstacle.render(ctx);
+      }
       pollination.renderTrail(ctx);
       insect.render(ctx);
     }
