@@ -7,6 +7,7 @@ import { InputController } from './inputController.js';
 import { PollinationSystem } from './pollinationSystem.js';
 import { checkObstacleCollisions } from './collisionSystem.js';
 import { createLevel1 } from './level1.js';
+import { createLevel2 } from './level2.js';
 
 function renderBaseGrid(ctx, width, height) {
   ctx.save();
@@ -84,7 +85,7 @@ function initGame() {
   let currentLevelData = createLevel1();
 
   function loadLevel(levelNum) {
-    currentLevelData = createLevel1();
+    currentLevelData = levelNum === 2 ? createLevel2() : createLevel1();
     const targetCount = currentLevelData.zones.filter((z) => z.type === 'target').length;
     insect.x = currentLevelData.spawn.x;
     insect.y = currentLevelData.spawn.y;
