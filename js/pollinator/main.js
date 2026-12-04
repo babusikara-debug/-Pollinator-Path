@@ -10,6 +10,8 @@ import { checkHazardCollisions } from './hazards.js';
 import { createLevel1 } from './level1.js';
 import { createLevel2 } from './level2.js';
 import { createLevel3 } from './level3.js';
+import { createLevel4 } from './level4.js';
+import { applyWindForces } from './windSystem.js';
 import { AudioVfxSystem } from './audioVfx.js';
 
 function renderBaseGrid(ctx, width, height) {
@@ -67,12 +69,12 @@ function syncUI(snapshot, refs, timeLimit = 45) {
     refs.btnMute.textContent = snapshot.muted ? 'Sound: Off' : 'Sound: On';
   }
   if (refs.winSummary && snapshot.state === GAME_STATES.WIN) {
-    refs.winSummary.textContent = snapshot.level >= 3
+    refs.winSummary.textContent = snapshot.level >= 4
       ? `All available levels complete! Final Score: ${snapshot.score}`
       : `Level ${snapshot.level} complete! Score: ${snapshot.score}`;
   }
   if (refs.btnNextLevel) {
-    refs.btnNextLevel.textContent = snapshot.level >= 3 ? 'Play Level 1 Again' : 'Next Level';
+    refs.btnNextLevel.textContent = snapshot.level >= 4 ? 'Play Level 1 Again' : 'Next Level';
   }
   syncHUD(snapshot, timeLimit, refs);
 }
@@ -114,7 +116,9 @@ function initGame() {
   let currentLevelData = createLevel1();
 
   function loadLevel(levelNum) {
-    if (levelNum === 3) {
+    if (levelNum === 4) {
+      currentLevelData = createLevel4();
+    } else if (levelNum === 3) {
       currentLevelData = createLevel3();
     } else if (levelNum === 2) {
       currentLevelData = createLevel2();
@@ -146,7 +150,7 @@ function initGame() {
   });
   refs.btnRestart?.addEventListener('click', () => loadLevel(stateManager.level));
   refs.btnNextLevel?.addEventListener('click', () => {
-    if (stateManager.level >= 3) {
+    if (stateManager.level >= 4) {
       stateManager.score = 0;
       loadLevel(1);
     } else {
@@ -175,8 +179,11 @@ function initGame() {
 
         const { dx, dy } = input.getMovementVector(insect);
         insect.applyMovement(dx, dy, dt, input.isDashPressed());
-        insect.x = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_WIDTH - insect.radius, insect.x + insect.vx * dt));
-        insect.y = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_HEIGHT - insect.radius, insect.y + insect.vy * dt));
+        insect.x += insect.vx * dt;
+        insect.y += insect.vy * dt;
+        applyWindForces(insect, currentLevelData.windZones || [], dt);
+        insect.x = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_WIDTH - insect.radius, insect.x));
+        insect.y = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_HEIGHT - insect.radius, insect.y));
 
         if (stateManager.elapsedTime >= currentLevelData.timeLimit) {
           if (refs.loseSummary) refs.loseSummary.textContent = 'Time ran out before all flowers were pollinated!';
@@ -220,6 +227,9 @@ function initGame() {
     },
     (ctx, width, height) => {
       renderMeadowEnvironment(ctx, width, height, currentLevelData.zones, stateManager.elapsedTime, currentLevelData.theme);
+      for (const wind of currentLevelData.windZones || []) {
+        wind.render(ctx, stateManager.elapsedTime);
+      }
       for (const obstacle of currentLevelData.obstacles) {
         obstacle.render(ctx);
       }
