@@ -9,6 +9,7 @@ import { checkObstacleCollisions } from './collisionSystem.js';
 import { checkHazardCollisions } from './hazards.js';
 import { createLevel1 } from './level1.js';
 import { createLevel2 } from './level2.js';
+import { AudioVfxSystem } from './audioVfx.js';
 
 function renderBaseGrid(ctx, width, height) {
   ctx.save();
@@ -108,6 +109,7 @@ function initGame() {
   const insect = new Insect({ x: 140, y: 300 });
   const input = new InputController(canvas, engine);
   const pollination = new PollinationSystem();
+  const audioVfx = new AudioVfxSystem();
   let currentLevelData = createLevel1();
 
   function loadLevel(levelNum) {
@@ -168,19 +170,33 @@ function initGame() {
 
         if (stateManager.elapsedTime >= currentLevelData.timeLimit) {
           if (refs.loseSummary) refs.loseSummary.textContent = 'Time ran out before all flowers were pollinated!';
+          audioVfx.playLose(stateManager.muted);
           stateManager.lose();
         } else if (
           checkObstacleCollisions(insect, currentLevelData.obstacles) ||
           checkHazardCollisions(insect, currentLevelData.hazards)
         ) {
           if (refs.loseSummary) refs.loseSummary.textContent = 'A pollinator collided with an obstacle or hazard!';
+          audioVfx.spawnParticles(insect.x, insect.y, '#e05a47', 16);
+          audioVfx.playLose(stateManager.muted);
           stateManager.lose();
         } else {
+          const wasCarrying = insect.carryingPollen;
           const result = pollination.update(dt, insect, currentLevelData.zones, stateManager);
-          if (result.delivered && stateManager.pollinatedCount >= stateManager.targetCount) {
-            const timeBonus = Math.max(0, Math.round((currentLevelData.timeLimit - stateManager.elapsedTime) * 10));
-            stateManager.addScore(timeBonus);
-            stateManager.win();
+          if (!wasCarrying && insect.carryingPollen) {
+            audioVfx.spawnParticles(insect.x, insect.y, '#f2b705', 12);
+            audioVfx.playPickup(stateManager.muted);
+          }
+          if (result.delivered) {
+            audioVfx.spawnParticles(insect.x, insect.y, '#7ed996', 18);
+            if (stateManager.pollinatedCount >= stateManager.targetCount) {
+              const timeBonus = Math.max(0, Math.round((currentLevelData.timeLimit - stateManager.elapsedTime) * 10));
+              stateManager.addScore(timeBonus);
+              audioVfx.playWin(stateManager.muted);
+              stateManager.win();
+            } else {
+              audioVfx.playPollinate(stateManager.muted);
+            }
           }
         }
       } else {
@@ -188,6 +204,7 @@ function initGame() {
         insect.vy = 0;
       }
 
+      audioVfx.updateParticles(dt);
       insect.update(dt);
     },
     (ctx, width, height) => {
@@ -199,6 +216,7 @@ function initGame() {
         hazard.render(ctx);
       }
       pollination.renderTrail(ctx);
+      audioVfx.renderParticles(ctx);
       insect.render(ctx);
     }
   );
