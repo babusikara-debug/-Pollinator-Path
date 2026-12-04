@@ -48,6 +48,9 @@ function syncUI(snapshot, refs) {
   if (refs.btnMute) {
     refs.btnMute.textContent = snapshot.muted ? 'Sound: Off' : 'Sound: On';
   }
+  if (refs.winSummary && snapshot.state === GAME_STATES.WIN) {
+    refs.winSummary.textContent = `Level ${snapshot.level} complete! Score: ${snapshot.score}`;
+  }
 }
 
 function initGame() {
@@ -63,6 +66,7 @@ function initGame() {
     overlayStart: document.getElementById('overlayStart'),
     overlayPause: document.getElementById('overlayPause'),
     overlayWin: document.getElementById('overlayWin'),
+    winSummary: document.getElementById('winSummary'),
     overlayLose: document.getElementById('overlayLose'),
     btnStartGame: document.getElementById('btnStartGame'),
     btnPause: document.getElementById('btnPause'),
@@ -124,10 +128,17 @@ function initGame() {
         insect.x = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_WIDTH - insect.radius, insect.x + insect.vx * dt));
         insect.y = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_HEIGHT - insect.radius, insect.y + insect.vy * dt));
 
-        if (checkObstacleCollisions(insect, currentLevelData.obstacles)) {
+        if (stateManager.elapsedTime >= currentLevelData.timeLimit) {
+          stateManager.lose();
+        } else if (checkObstacleCollisions(insect, currentLevelData.obstacles)) {
           stateManager.lose();
         } else {
-          pollination.update(dt, insect, currentLevelData.zones, stateManager);
+          const result = pollination.update(dt, insect, currentLevelData.zones, stateManager);
+          if (result.delivered && stateManager.pollinatedCount >= stateManager.targetCount) {
+            const timeBonus = Math.max(0, Math.round((currentLevelData.timeLimit - stateManager.elapsedTime) * 10));
+            stateManager.addScore(timeBonus);
+            stateManager.win();
+          }
         }
       } else {
         insect.vx = 0;
