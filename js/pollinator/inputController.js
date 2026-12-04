@@ -12,10 +12,14 @@ export class InputController {
         code === 'ArrowUp' || code === 'ArrowDown' ||
         code === 'ArrowLeft' || code === 'ArrowRight' ||
         code === 'KeyW' || code === 'KeyA' ||
-        code === 'KeyS' || code === 'KeyD'
+        code === 'KeyS' || code === 'KeyD' ||
+        code === 'ShiftLeft' || code === 'ShiftRight' ||
+        code === 'Space'
       ) {
         this.keys.add(code);
-        this.pointerTarget = null;
+        if (code !== 'ShiftLeft' && code !== 'ShiftRight' && code !== 'Space') {
+          this.pointerTarget = null;
+        }
       }
     };
 
@@ -74,6 +78,10 @@ export class InputController {
     }
 
     return { dx: 0, dy: 0 };
+  }
+
+  isDashPressed() {
+    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.keys.has('Space');
   }
 
   clear() {

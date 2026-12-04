@@ -129,8 +129,7 @@ function initGame() {
         }
 
         const { dx, dy } = input.getMovementVector(insect);
-        insect.vx = dx * insect.speed;
-        insect.vy = dy * insect.speed;
+        insect.applyMovement(dx, dy, dt, input.isDashPressed());
         insect.x = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_WIDTH - insect.radius, insect.x + insect.vx * dt));
         insect.y = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_HEIGHT - insect.radius, insect.y + insect.vy * dt));
 

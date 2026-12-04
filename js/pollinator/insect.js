@@ -10,6 +10,30 @@ export class Insect {
     this.wingPhase = 0;
     this.bobPhase = 0;
     this.carryingPollen = false;
+    this.dashTimer = 0;
+    this.dashCooldown = 0;
+  }
+
+  applyMovement(dx, dy, dt, dashRequested = false) {
+    if (this.dashCooldown > 0) {
+      this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    }
+    if (this.dashTimer > 0) {
+      this.dashTimer = Math.max(0, this.dashTimer - dt);
+    }
+
+    if (dashRequested && this.dashCooldown <= 0 && (dx !== 0 || dy !== 0)) {
+      this.dashTimer = 0.22;
+      this.dashCooldown = 1.4;
+    }
+
+    const activeSpeed = this.dashTimer > 0 ? this.speed * 1.85 : this.speed;
+    const targetVx = dx * activeSpeed;
+    const targetVy = dy * activeSpeed;
+    const accel = Math.min(1, dt * 14);
+
+    this.vx += (targetVx - this.vx) * accel;
+    this.vy += (targetVy - this.vy) * accel;
   }
 
   update(dt) {
