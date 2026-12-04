@@ -6,6 +6,7 @@ import { Insect } from './insect.js';
 import { InputController } from './inputController.js';
 import { PollinationSystem } from './pollinationSystem.js';
 import { checkObstacleCollisions } from './collisionSystem.js';
+import { checkHazardCollisions } from './hazards.js';
 import { createLevel1 } from './level1.js';
 import { createLevel2 } from './level2.js';
 
@@ -123,6 +124,10 @@ function initGame() {
       }
 
       if (stateManager.state === GAME_STATES.PLAYING) {
+        for (const hazard of currentLevelData.hazards) {
+          hazard.update(dt);
+        }
+
         const { dx, dy } = input.getMovementVector(insect);
         insect.vx = dx * insect.speed;
         insect.vy = dy * insect.speed;
@@ -131,7 +136,10 @@ function initGame() {
 
         if (stateManager.elapsedTime >= currentLevelData.timeLimit) {
           stateManager.lose();
-        } else if (checkObstacleCollisions(insect, currentLevelData.obstacles)) {
+        } else if (
+          checkObstacleCollisions(insect, currentLevelData.obstacles) ||
+          checkHazardCollisions(insect, currentLevelData.hazards)
+        ) {
           stateManager.lose();
         } else {
           const result = pollination.update(dt, insect, currentLevelData.zones, stateManager);
@@ -152,6 +160,9 @@ function initGame() {
       renderMeadowEnvironment(ctx, width, height, currentLevelData.zones, stateManager.elapsedTime);
       for (const obstacle of currentLevelData.obstacles) {
         obstacle.render(ctx);
+      }
+      for (const hazard of currentLevelData.hazards) {
+        hazard.render(ctx);
       }
       pollination.renderTrail(ctx);
       insect.render(ctx);

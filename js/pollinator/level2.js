@@ -1,5 +1,6 @@
 import { FloweringZone } from './environment.js';
 import { StaticObstacle } from './collisionSystem.js';
+import { DynamicHazard } from './hazards.js';
 
 export function createLevel2() {
   return {
@@ -17,6 +18,9 @@ export function createLevel2() {
       new StaticObstacle({ x: 350, y: 325, width: 180, height: 34, kind: 'rock' }),
       new StaticObstacle({ x: 640, y: 210, width: 34, height: 180, kind: 'bramble' })
     ],
-    hazards: []
+    hazards: [
+      new DynamicHazard({ x1: 280, y1: 120, x2: 280, y2: 480, speed: 140, phase: 0.2 }),
+      new DynamicHazard({ x1: 720, y1: 110, x2: 720, y2: 490, speed: 165, phase: 0.8 })
+    ]
   };
 }
