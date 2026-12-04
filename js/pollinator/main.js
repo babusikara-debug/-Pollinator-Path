@@ -65,7 +65,12 @@ function syncUI(snapshot, refs, timeLimit = 45) {
     refs.btnMute.textContent = snapshot.muted ? 'Sound: Off' : 'Sound: On';
   }
   if (refs.winSummary && snapshot.state === GAME_STATES.WIN) {
-    refs.winSummary.textContent = `Level ${snapshot.level} complete! Score: ${snapshot.score}`;
+    refs.winSummary.textContent = snapshot.level === 2
+      ? `All levels complete! Final Score: ${snapshot.score}`
+      : `Level ${snapshot.level} complete! Score: ${snapshot.score}`;
+  }
+  if (refs.btnNextLevel) {
+    refs.btnNextLevel.textContent = snapshot.level >= 2 ? 'Play Level 1 Again' : 'Next Level';
   }
   syncHUD(snapshot, timeLimit, refs);
 }
@@ -89,6 +94,7 @@ function initGame() {
     overlayWin: document.getElementById('overlayWin'),
     winSummary: document.getElementById('winSummary'),
     overlayLose: document.getElementById('overlayLose'),
+    loseSummary: document.getElementById('loseSummary'),
     btnStartGame: document.getElementById('btnStartGame'),
     btnPause: document.getElementById('btnPause'),
     btnResumeGame: document.getElementById('btnResumeGame'),
@@ -130,7 +136,14 @@ function initGame() {
     }
   });
   refs.btnRestart?.addEventListener('click', () => loadLevel(stateManager.level));
-  refs.btnNextLevel?.addEventListener('click', () => loadLevel(2));
+  refs.btnNextLevel?.addEventListener('click', () => {
+    if (stateManager.level >= 2) {
+      stateManager.score = 0;
+      loadLevel(1);
+    } else {
+      loadLevel(2);
+    }
+  });
   refs.btnReplayWin?.addEventListener('click', () => loadLevel(stateManager.level));
   refs.btnRetryLevel?.addEventListener('click', () => loadLevel(stateManager.level));
   refs.btnMute?.addEventListener('click', () => stateManager.toggleMute());
@@ -154,11 +167,13 @@ function initGame() {
         insect.y = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_HEIGHT - insect.radius, insect.y + insect.vy * dt));
 
         if (stateManager.elapsedTime >= currentLevelData.timeLimit) {
+          if (refs.loseSummary) refs.loseSummary.textContent = 'Time ran out before all flowers were pollinated!';
           stateManager.lose();
         } else if (
           checkObstacleCollisions(insect, currentLevelData.obstacles) ||
           checkHazardCollisions(insect, currentLevelData.hazards)
         ) {
+          if (refs.loseSummary) refs.loseSummary.textContent = 'A pollinator collided with an obstacle or hazard!';
           stateManager.lose();
         } else {
           const result = pollination.update(dt, insect, currentLevelData.zones, stateManager);
