@@ -1,5 +1,5 @@
 import { FloweringZone } from './environment.js';
-import { StaticObstacle } from './collisionSystem.js';
+import { StaticObstacle, MovingObstacle } from './collisionSystem.js';
 
 export function createLevel3() {
   return {
@@ -23,7 +23,10 @@ export function createLevel3() {
       new StaticObstacle({ x: 560, y: 200, width: 32, height: 310, kind: 'bramble' }),
       new StaticObstacle({ x: 710, y: 80, width: 32, height: 330, kind: 'rock' })
     ],
-    movingObstacles: [],
+    movingObstacles: [
+      new MovingObstacle({ x1: 270, y1: 110, x2: 270, y2: 390, width: 30, height: 90, speed: 95, phase: 0.1, kind: 'bramble' }),
+      new MovingObstacle({ x1: 620, y1: 100, x2: 620, y2: 390, width: 30, height: 90, speed: 110, phase: 0.7, kind: 'rock' })
+    ],
     hazards: []
   };
 }

@@ -37,6 +37,33 @@ export class StaticObstacle {
   }
 }
 
+export class MovingObstacle extends StaticObstacle {
+  constructor({ x1, y1, x2, y2, width, height, speed = 90, phase = 0, kind = 'bramble' }) {
+    super({ x: x1, y: y1, width, height, kind });
+    this.x1 = x1;
+    this.y1 = y1;
+    this.x2 = x2;
+    this.y2 = y2;
+    this.speed = speed;
+    this.progress = phase;
+    this.direction = 1;
+  }
+
+  update(dt) {
+    const dist = Math.hypot(this.x2 - this.x1, this.y2 - this.y1) || 1;
+    this.progress += (this.speed * dt * this.direction) / dist;
+    if (this.progress >= 1) {
+      this.progress = 1;
+      this.direction = -1;
+    } else if (this.progress <= 0) {
+      this.progress = 0;
+      this.direction = 1;
+    }
+    this.x = this.x1 + (this.x2 - this.x1) * this.progress;
+    this.y = this.y1 + (this.y2 - this.y1) * this.progress;
+  }
+}
+
 export function circleIntersectsRect(cx, cy, radius, rect) {
   const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.width));
   const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.height));
