@@ -5,7 +5,8 @@ import { FloweringZone, renderMeadowEnvironment } from './environment.js';
 import { Insect } from './insect.js';
 import { InputController } from './inputController.js';
 import { PollinationSystem } from './pollinationSystem.js';
-import { StaticObstacle, checkObstacleCollisions } from './collisionSystem.js';
+import { checkObstacleCollisions } from './collisionSystem.js';
+import { createLevel1 } from './level1.js';
 
 function renderBaseGrid(ctx, width, height) {
   ctx.save();
@@ -73,10 +74,28 @@ function initGame() {
     btnMute: document.getElementById('btnMute')
   };
 
+  const insect = new Insect({ x: 140, y: 300 });
+  const input = new InputController(canvas, engine);
+  const pollination = new PollinationSystem();
+  let currentLevelData = createLevel1();
+
+  function loadLevel(levelNum) {
+    currentLevelData = createLevel1();
+    const targetCount = currentLevelData.zones.filter((z) => z.type === 'target').length;
+    insect.x = currentLevelData.spawn.x;
+    insect.y = currentLevelData.spawn.y;
+    insect.vx = 0;
+    insect.vy = 0;
+    insect.carryingPollen = false;
+    input.clear();
+    pollination.reset();
+    stateManager.startLevel(levelNum, targetCount);
+  }
+
   stateManager.subscribe((snapshot) => syncUI(snapshot, refs));
   syncUI(stateManager.getSnapshot(), refs);
 
-  refs.btnStartGame?.addEventListener('click', () => stateManager.startLevel(1, 2));
+  refs.btnStartGame?.addEventListener('click', () => loadLevel(1));
   refs.btnResumeGame?.addEventListener('click', () => stateManager.resume());
   refs.btnPause?.addEventListener('click', () => {
     if (stateManager.state === GAME_STATES.PLAYING) {
@@ -85,30 +104,16 @@ function initGame() {
       stateManager.resume();
     }
   });
-  refs.btnRestart?.addEventListener('click', () => stateManager.startLevel(stateManager.level, stateManager.targetCount || 2));
-  refs.btnNextLevel?.addEventListener('click', () => stateManager.startLevel(2, 2));
-  refs.btnReplayWin?.addEventListener('click', () => stateManager.startLevel(stateManager.level, stateManager.targetCount || 2));
-  refs.btnRetryLevel?.addEventListener('click', () => stateManager.startLevel(stateManager.level, stateManager.targetCount || 2));
+  refs.btnRestart?.addEventListener('click', () => loadLevel(stateManager.level));
+  refs.btnNextLevel?.addEventListener('click', () => loadLevel(2));
+  refs.btnReplayWin?.addEventListener('click', () => loadLevel(stateManager.level));
+  refs.btnRetryLevel?.addEventListener('click', () => loadLevel(stateManager.level));
   refs.btnMute?.addEventListener('click', () => stateManager.toggleMute());
-
-  const zones = [
-    new FloweringZone({ id: 'src', x: 150, y: 300, type: 'source', color: '#f2b705', label: 'Hive Bloom' }),
-    new FloweringZone({ id: 'tgt-1', x: 480, y: 180, type: 'target', color: '#ff8a65', label: 'Sun Blossom' }),
-    new FloweringZone({ id: 'tgt-2', x: 800, y: 380, type: 'target', color: '#ba68c8', label: 'Wild Aster' })
-  ];
-
-  const insect = new Insect({ x: 150, y: 300 });
-  const input = new InputController(canvas, engine);
-  const pollination = new PollinationSystem();
-  const obstacles = [
-    new StaticObstacle({ x: 310, y: 120, width: 36, height: 220, kind: 'bramble' }),
-    new StaticObstacle({ x: 610, y: 260, width: 38, height: 220, kind: 'rock' })
-  ];
 
   engine.start(
     (dt) => {
       stateManager.tick(dt);
-      for (const zone of zones) {
+      for (const zone of currentLevelData.zones) {
         zone.update(dt);
       }
 
@@ -119,10 +124,10 @@ function initGame() {
         insect.x = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_WIDTH - insect.radius, insect.x + insect.vx * dt));
         insect.y = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_HEIGHT - insect.radius, insect.y + insect.vy * dt));
 
-        if (checkObstacleCollisions(insect, obstacles)) {
+        if (checkObstacleCollisions(insect, currentLevelData.obstacles)) {
           stateManager.lose();
         } else {
-          pollination.update(dt, insect, zones, stateManager);
+          pollination.update(dt, insect, currentLevelData.zones, stateManager);
         }
       } else {
         insect.vx = 0;
@@ -132,8 +137,8 @@ function initGame() {
       insect.update(dt);
     },
     (ctx, width, height) => {
-      renderMeadowEnvironment(ctx, width, height, zones, stateManager.elapsedTime);
-      for (const obstacle of obstacles) {
+      renderMeadowEnvironment(ctx, width, height, currentLevelData.zones, stateManager.elapsedTime);
+      for (const obstacle of currentLevelData.obstacles) {
         obstacle.render(ctx);
       }
       pollination.renderTrail(ctx);
