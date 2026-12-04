@@ -32,13 +32,27 @@ function renderBaseGrid(ctx, width, height) {
   ctx.restore();
 }
 
+function formatTime(seconds) {
+  const clamped = Math.max(0, Math.ceil(seconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 function setOverlayVisibility(el, visible) {
   if (!el) return;
   el.classList.toggle('hidden', !visible);
   el.setAttribute('aria-hidden', String(!visible));
 }
 
-function syncUI(snapshot, refs) {
+function syncHUD(snapshot, timeLimit, refs) {
+  if (refs.hudLevel) refs.hudLevel.textContent = String(snapshot.level);
+  if (refs.hudScore) refs.hudScore.textContent = String(snapshot.score);
+  if (refs.hudTimer) refs.hudTimer.textContent = formatTime(timeLimit - snapshot.elapsedTime);
+  if (refs.hudPollinated) refs.hudPollinated.textContent = `${snapshot.pollinatedCount} / ${snapshot.targetCount}`;
+}
+
+function syncUI(snapshot, refs, timeLimit = 45) {
   setOverlayVisibility(refs.overlayStart, snapshot.state === GAME_STATES.MENU);
   setOverlayVisibility(refs.overlayPause, snapshot.state === GAME_STATES.PAUSED);
   setOverlayVisibility(refs.overlayWin, snapshot.state === GAME_STATES.WIN);
@@ -53,6 +67,7 @@ function syncUI(snapshot, refs) {
   if (refs.winSummary && snapshot.state === GAME_STATES.WIN) {
     refs.winSummary.textContent = `Level ${snapshot.level} complete! Score: ${snapshot.score}`;
   }
+  syncHUD(snapshot, timeLimit, refs);
 }
 
 function initGame() {
@@ -65,6 +80,10 @@ function initGame() {
   const engine = new CanvasEngine(canvas);
 
   const refs = {
+    hudLevel: document.getElementById('hudLevel'),
+    hudScore: document.getElementById('hudScore'),
+    hudTimer: document.getElementById('hudTimer'),
+    hudPollinated: document.getElementById('hudPollinated'),
     overlayStart: document.getElementById('overlayStart'),
     overlayPause: document.getElementById('overlayPause'),
     overlayWin: document.getElementById('overlayWin'),
@@ -98,8 +117,8 @@ function initGame() {
     stateManager.startLevel(levelNum, targetCount);
   }
 
-  stateManager.subscribe((snapshot) => syncUI(snapshot, refs));
-  syncUI(stateManager.getSnapshot(), refs);
+  stateManager.subscribe((snapshot) => syncUI(snapshot, refs, currentLevelData.timeLimit));
+  syncUI(stateManager.getSnapshot(), refs, currentLevelData.timeLimit);
 
   refs.btnStartGame?.addEventListener('click', () => loadLevel(1));
   refs.btnResumeGame?.addEventListener('click', () => stateManager.resume());
@@ -124,6 +143,7 @@ function initGame() {
       }
 
       if (stateManager.state === GAME_STATES.PLAYING) {
+        syncHUD(stateManager.getSnapshot(), currentLevelData.timeLimit, refs);
         for (const hazard of currentLevelData.hazards) {
           hazard.update(dt);
         }
