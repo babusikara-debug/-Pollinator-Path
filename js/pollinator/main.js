@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { CanvasEngine } from './canvasEngine.js';
 import { GAME_STATES, StateManager } from './stateManager.js';
+import { FloweringZone, renderMeadowEnvironment } from './environment.js';
 
 function renderBaseGrid(ctx, width, height) {
   ctx.save();
@@ -86,12 +87,21 @@ function initGame() {
   refs.btnRetryLevel?.addEventListener('click', () => stateManager.startLevel(stateManager.level, stateManager.targetCount || 2));
   refs.btnMute?.addEventListener('click', () => stateManager.toggleMute());
 
+  const zones = [
+    new FloweringZone({ id: 'src', x: 150, y: 300, type: 'source', color: '#f2b705', label: 'Hive Bloom' }),
+    new FloweringZone({ id: 'tgt-1', x: 480, y: 180, type: 'target', color: '#ff8a65', label: 'Sun Blossom' }),
+    new FloweringZone({ id: 'tgt-2', x: 800, y: 380, type: 'target', color: '#ba68c8', label: 'Wild Aster' })
+  ];
+
   engine.start(
     (dt) => {
       stateManager.tick(dt);
+      for (const zone of zones) {
+        zone.update(dt);
+      }
     },
     (ctx, width, height) => {
-      renderBaseGrid(ctx, width, height);
+      renderMeadowEnvironment(ctx, width, height, zones, stateManager.elapsedTime);
     }
   );
 
