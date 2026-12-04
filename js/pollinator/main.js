@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import { CanvasEngine } from './canvasEngine.js';
+import { GAME_STATES, StateManager } from './stateManager.js';
 
 function renderBaseGrid(ctx, width, height) {
   ctx.save();
@@ -23,20 +24,78 @@ function renderBaseGrid(ctx, width, height) {
   ctx.restore();
 }
 
+function setOverlayVisibility(el, visible) {
+  if (!el) return;
+  el.classList.toggle('hidden', !visible);
+  el.setAttribute('aria-hidden', String(!visible));
+}
+
+function syncUI(snapshot, refs) {
+  setOverlayVisibility(refs.overlayStart, snapshot.state === GAME_STATES.MENU);
+  setOverlayVisibility(refs.overlayPause, snapshot.state === GAME_STATES.PAUSED);
+  setOverlayVisibility(refs.overlayWin, snapshot.state === GAME_STATES.WIN);
+  setOverlayVisibility(refs.overlayLose, snapshot.state === GAME_STATES.LOSE);
+
+  if (refs.btnPause) {
+    refs.btnPause.textContent = snapshot.state === GAME_STATES.PAUSED ? 'Resume' : 'Pause';
+  }
+  if (refs.btnMute) {
+    refs.btnMute.textContent = snapshot.muted ? 'Sound: Off' : 'Sound: On';
+  }
+}
+
 function initGame() {
   const canvas = document.getElementById('gameCanvas');
   if (!canvas) {
     return null;
   }
 
+  const stateManager = new StateManager();
   const engine = new CanvasEngine(canvas);
+
+  const refs = {
+    overlayStart: document.getElementById('overlayStart'),
+    overlayPause: document.getElementById('overlayPause'),
+    overlayWin: document.getElementById('overlayWin'),
+    overlayLose: document.getElementById('overlayLose'),
+    btnStartGame: document.getElementById('btnStartGame'),
+    btnPause: document.getElementById('btnPause'),
+    btnResumeGame: document.getElementById('btnResumeGame'),
+    btnRestart: document.getElementById('btnRestart'),
+    btnNextLevel: document.getElementById('btnNextLevel'),
+    btnReplayWin: document.getElementById('btnReplayWin'),
+    btnRetryLevel: document.getElementById('btnRetryLevel'),
+    btnMute: document.getElementById('btnMute')
+  };
+
+  stateManager.subscribe((snapshot) => syncUI(snapshot, refs));
+  syncUI(stateManager.getSnapshot(), refs);
+
+  refs.btnStartGame?.addEventListener('click', () => stateManager.startLevel(1, 2));
+  refs.btnResumeGame?.addEventListener('click', () => stateManager.resume());
+  refs.btnPause?.addEventListener('click', () => {
+    if (stateManager.state === GAME_STATES.PLAYING) {
+      stateManager.pause();
+    } else if (stateManager.state === GAME_STATES.PAUSED) {
+      stateManager.resume();
+    }
+  });
+  refs.btnRestart?.addEventListener('click', () => stateManager.startLevel(stateManager.level, stateManager.targetCount || 2));
+  refs.btnNextLevel?.addEventListener('click', () => stateManager.startLevel(2, 2));
+  refs.btnReplayWin?.addEventListener('click', () => stateManager.startLevel(stateManager.level, stateManager.targetCount || 2));
+  refs.btnRetryLevel?.addEventListener('click', () => stateManager.startLevel(stateManager.level, stateManager.targetCount || 2));
+  refs.btnMute?.addEventListener('click', () => stateManager.toggleMute());
+
   engine.start(
-    () => {},
+    (dt) => {
+      stateManager.tick(dt);
+    },
     (ctx, width, height) => {
       renderBaseGrid(ctx, width, height);
     }
   );
-  return engine;
+
+  return { engine, stateManager };
 }
 
 if (typeof document !== 'undefined') {
