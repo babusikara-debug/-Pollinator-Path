@@ -37,6 +37,47 @@ function renderBaseGrid(ctx, width, height) {
   ctx.restore();
 }
 
+const LEVEL_META = [
+  { level: 1, name: 'Meadow Awakening' },
+  { level: 2, name: 'Twin Canopy' },
+  { level: 3, name: 'Garden Maze' },
+  { level: 4, name: "Nature's Fury" },
+  { level: 5, name: 'Ultimate Challenge' }
+];
+
+function renderLevelSelect(container, snapshot, onSelect) {
+  if (!container) return;
+  container.innerHTML = '';
+  const completedSet = new Set(snapshot.completedLevels || []);
+
+  for (const meta of LEVEL_META) {
+    const unlocked = meta.level <= snapshot.unlockedLevel;
+    const completed = completedSet.has(meta.level);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `level-card${completed ? ' completed' : ''}`;
+    btn.disabled = !unlocked;
+
+    const numEl = document.createElement('span');
+    numEl.className = 'level-card-num';
+    numEl.textContent = `Level ${meta.level}`;
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'level-card-name';
+    nameEl.textContent = meta.name;
+
+    const statusEl = document.createElement('span');
+    statusEl.className = 'level-card-status';
+    statusEl.textContent = completed ? 'Completed' : unlocked ? 'Unlocked' : 'Locked';
+
+    btn.append(numEl, nameEl, statusEl);
+    if (unlocked) {
+      btn.addEventListener('click', () => onSelect(meta.level));
+    }
+    container.appendChild(btn);
+  }
+}
+
 function formatTime(seconds) {
   const clamped = Math.max(0, Math.ceil(seconds));
   const mins = Math.floor(clamped / 60);
@@ -100,6 +141,7 @@ function initGame() {
     hudTimer: document.getElementById('hudTimer'),
     hudPollinated: document.getElementById('hudPollinated'),
     overlayStart: document.getElementById('overlayStart'),
+    levelSelectGrid: document.getElementById('levelSelectGrid'),
     overlayPause: document.getElementById('overlayPause'),
     overlayWin: document.getElementById('overlayWin'),
     winTitle: document.getElementById('winTitle'),
@@ -123,6 +165,9 @@ function initGame() {
   let currentLevelData = createLevel1();
 
   function loadLevel(levelNum) {
+    if (!stateManager.canPlayLevel(levelNum)) {
+      return;
+    }
     if (levelNum === 5) {
       currentLevelData = createLevel5();
     } else if (levelNum === 4) {
@@ -145,8 +190,12 @@ function initGame() {
     stateManager.startLevel(levelNum, targetCount);
   }
 
-  stateManager.subscribe((snapshot) => syncUI(snapshot, refs, currentLevelData.timeLimit));
+  stateManager.subscribe((snapshot) => {
+    syncUI(snapshot, refs, currentLevelData.timeLimit);
+    renderLevelSelect(refs.levelSelectGrid, snapshot, loadLevel);
+  });
   syncUI(stateManager.getSnapshot(), refs, currentLevelData.timeLimit);
+  renderLevelSelect(refs.levelSelectGrid, stateManager.getSnapshot(), loadLevel);
 
   refs.btnStartGame?.addEventListener('click', () => loadLevel(1));
   refs.btnResumeGame?.addEventListener('click', () => stateManager.resume());

@@ -6,6 +6,8 @@ export const GAME_STATES = Object.freeze({
   LOSE: 'LOSE'
 });
 
+const STORAGE_KEY = 'pollinator_path_progress_v1';
+
 export class StateManager {
   constructor() {
     this.state = GAME_STATES.MENU;
@@ -15,7 +17,49 @@ export class StateManager {
     this.pollinatedCount = 0;
     this.targetCount = 0;
     this.muted = false;
+    this.unlockedLevel = 1;
+    this.completedLevels = new Set();
     this._listeners = new Set();
+    this._loadProgress();
+  }
+
+  _loadProgress() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.unlockedLevel === 'number') {
+            this.unlockedLevel = Math.max(1, Math.min(5, parsed.unlockedLevel));
+          }
+          if (Array.isArray(parsed.completedLevels)) {
+            this.completedLevels = new Set(parsed.completedLevels);
+          }
+        }
+      }
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  }
+
+  _saveProgress() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            unlockedLevel: this.unlockedLevel,
+            completedLevels: Array.from(this.completedLevels)
+          })
+        );
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  canPlayLevel(levelNum) {
+    return levelNum >= 1 && levelNum <= this.unlockedLevel;
   }
 
   subscribe(listener) {
@@ -37,7 +81,9 @@ export class StateManager {
       elapsedTime: this.elapsedTime,
       pollinatedCount: this.pollinatedCount,
       targetCount: this.targetCount,
-      muted: this.muted
+      muted: this.muted,
+      unlockedLevel: this.unlockedLevel,
+      completedLevels: Array.from(this.completedLevels)
     };
   }
 
@@ -66,6 +112,11 @@ export class StateManager {
 
   win() {
     if (this.state === GAME_STATES.PLAYING) {
+      this.completedLevels.add(this.level);
+      if (this.level >= this.unlockedLevel && this.unlockedLevel < 5) {
+        this.unlockedLevel = this.level + 1;
+      }
+      this._saveProgress();
       this.state = GAME_STATES.WIN;
       this._notify();
     }
