@@ -7,6 +7,10 @@ import { checkObstacleCollisions } from '../js/pollinator/collisionSystem.js';
 import { checkHazardCollisions } from '../js/pollinator/hazards.js';
 import { createLevel1 } from '../js/pollinator/level1.js';
 import { createLevel2 } from '../js/pollinator/level2.js';
+import { createLevel3 } from '../js/pollinator/level3.js';
+import { createLevel4 } from '../js/pollinator/level4.js';
+import { createLevel5 } from '../js/pollinator/level5.js';
+import { applyWindForces } from '../js/pollinator/windSystem.js';
 import { AudioVfxSystem } from '../js/pollinator/audioVfx.js';
 
 // 1. Config invariants
@@ -100,4 +104,35 @@ assert.equal(CONFIG.LOGICAL_HEIGHT, 600);
   assert.equal(vfx.particles.length, 0);
 }
 
-console.log('ALL 7 POLLINATOR PATH TEST SUITES PASSED');
+// 8. Levels 3-5, WindSystem, and 5-level sequential unlocking
+{
+  const l3 = createLevel3();
+  assert.equal(l3.zones.filter((z) => z.type === 'target').length, 3);
+  assert.ok(l3.movingObstacles.length >= 2);
+
+  const l4 = createLevel4();
+  assert.equal(l4.zones.filter((z) => z.type === 'target').length, 3);
+  assert.ok(l4.windZones.length >= 2);
+
+  const l5 = createLevel5();
+  assert.equal(l5.zones.filter((z) => z.type === 'target').length, 4);
+  assert.ok(l5.movingObstacles.length >= 2);
+  assert.ok(l5.hazards.length >= 2);
+  assert.ok(l5.windZones.length >= 2);
+
+  const insect = new Insect({ x: l4.windZones[0].x + 20, y: l4.windZones[0].y + 20 });
+  const startX = insect.x;
+  applyWindForces(insect, l4.windZones, 0.5);
+  assert.notEqual(insect.x, startX);
+
+  const sm = new StateManager();
+  assert.equal(sm.canPlayLevel(1), true);
+  assert.equal(sm.canPlayLevel(2), false);
+  sm.startLevel(1, 2);
+  sm.win();
+  assert.equal(sm.unlockedLevel, 2);
+  assert.equal(sm.canPlayLevel(2), true);
+  assert.equal(sm.canPlayLevel(3), false);
+}
+
+console.log('ALL 8 POLLINATOR PATH TEST SUITES PASSED');
