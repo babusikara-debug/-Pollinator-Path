@@ -11,6 +11,7 @@ import { createLevel1 } from './level1.js';
 import { createLevel2 } from './level2.js';
 import { createLevel3 } from './level3.js';
 import { createLevel4 } from './level4.js';
+import { createLevel5 } from './level5.js';
 import { applyWindForces } from './windSystem.js';
 import { AudioVfxSystem } from './audioVfx.js';
 
@@ -68,13 +69,18 @@ function syncUI(snapshot, refs, timeLimit = 45) {
   if (refs.btnMute) {
     refs.btnMute.textContent = snapshot.muted ? 'Sound: Off' : 'Sound: On';
   }
+  if (refs.winTitle && snapshot.state === GAME_STATES.WIN) {
+    refs.winTitle.textContent = snapshot.level >= 5
+      ? 'Master Pollinator!'
+      : 'Level Complete!';
+  }
   if (refs.winSummary && snapshot.state === GAME_STATES.WIN) {
-    refs.winSummary.textContent = snapshot.level >= 4
-      ? `All available levels complete! Final Score: ${snapshot.score}`
+    refs.winSummary.textContent = snapshot.level >= 5
+      ? `Congratulations! You completed all 5 levels! Final Score: ${snapshot.score}`
       : `Level ${snapshot.level} complete! Score: ${snapshot.score}`;
   }
   if (refs.btnNextLevel) {
-    refs.btnNextLevel.textContent = snapshot.level >= 4 ? 'Play Level 1 Again' : 'Next Level';
+    refs.btnNextLevel.textContent = snapshot.level >= 5 ? 'Play Level 1 Again' : 'Next Level';
   }
   syncHUD(snapshot, timeLimit, refs);
 }
@@ -96,6 +102,7 @@ function initGame() {
     overlayStart: document.getElementById('overlayStart'),
     overlayPause: document.getElementById('overlayPause'),
     overlayWin: document.getElementById('overlayWin'),
+    winTitle: document.getElementById('winTitle'),
     winSummary: document.getElementById('winSummary'),
     overlayLose: document.getElementById('overlayLose'),
     loseSummary: document.getElementById('loseSummary'),
@@ -116,7 +123,9 @@ function initGame() {
   let currentLevelData = createLevel1();
 
   function loadLevel(levelNum) {
-    if (levelNum === 4) {
+    if (levelNum === 5) {
+      currentLevelData = createLevel5();
+    } else if (levelNum === 4) {
       currentLevelData = createLevel4();
     } else if (levelNum === 3) {
       currentLevelData = createLevel3();
@@ -150,7 +159,7 @@ function initGame() {
   });
   refs.btnRestart?.addEventListener('click', () => loadLevel(stateManager.level));
   refs.btnNextLevel?.addEventListener('click', () => {
-    if (stateManager.level >= 4) {
+    if (stateManager.level >= 5) {
       stateManager.score = 0;
       loadLevel(1);
     } else {
