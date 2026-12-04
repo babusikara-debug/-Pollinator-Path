@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { CanvasEngine } from './canvasEngine.js';
 import { GAME_STATES, StateManager } from './stateManager.js';
 import { FloweringZone, renderMeadowEnvironment } from './environment.js';
+import { Insect } from './insect.js';
 
 function renderBaseGrid(ctx, width, height) {
   ctx.save();
@@ -93,15 +94,19 @@ function initGame() {
     new FloweringZone({ id: 'tgt-2', x: 800, y: 380, type: 'target', color: '#ba68c8', label: 'Wild Aster' })
   ];
 
+  const insect = new Insect({ x: 150, y: 300 });
+
   engine.start(
     (dt) => {
       stateManager.tick(dt);
       for (const zone of zones) {
         zone.update(dt);
       }
+      insect.update(dt);
     },
     (ctx, width, height) => {
       renderMeadowEnvironment(ctx, width, height, zones, stateManager.elapsedTime);
+      insect.render(ctx);
     }
   );
 
