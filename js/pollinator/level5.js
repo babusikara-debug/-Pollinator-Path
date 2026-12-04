@@ -1,6 +1,7 @@
 import { FloweringZone } from './environment.js';
 import { StaticObstacle, MovingObstacle } from './collisionSystem.js';
 import { DynamicHazard } from './hazards.js';
+import { WindZone } from './windSystem.js';
 
 export function createLevel5() {
   return {
@@ -33,6 +34,9 @@ export function createLevel5() {
       new DynamicHazard({ x1: 215, y1: 100, x2: 215, y2: 500, speed: 165, phase: 0.15 }),
       new DynamicHazard({ x1: 745, y1: 100, x2: 745, y2: 500, speed: 165, phase: 0.85 })
     ],
-    windZones: []
+    windZones: [
+      new WindZone({ x: 80, y: 210, width: 170, height: 180, fx: 0, fy: -55 }),
+      new WindZone({ x: 710, y: 210, width: 170, height: 180, fx: 0, fy: 55 })
+    ]
   };
 }
