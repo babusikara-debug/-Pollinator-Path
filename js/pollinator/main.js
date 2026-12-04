@@ -9,6 +9,7 @@ import { checkObstacleCollisions } from './collisionSystem.js';
 import { checkHazardCollisions } from './hazards.js';
 import { createLevel1 } from './level1.js';
 import { createLevel2 } from './level2.js';
+import { createLevel3 } from './level3.js';
 import { AudioVfxSystem } from './audioVfx.js';
 
 function renderBaseGrid(ctx, width, height) {
@@ -66,12 +67,12 @@ function syncUI(snapshot, refs, timeLimit = 45) {
     refs.btnMute.textContent = snapshot.muted ? 'Sound: Off' : 'Sound: On';
   }
   if (refs.winSummary && snapshot.state === GAME_STATES.WIN) {
-    refs.winSummary.textContent = snapshot.level === 2
-      ? `All levels complete! Final Score: ${snapshot.score}`
+    refs.winSummary.textContent = snapshot.level >= 3
+      ? `All available levels complete! Final Score: ${snapshot.score}`
       : `Level ${snapshot.level} complete! Score: ${snapshot.score}`;
   }
   if (refs.btnNextLevel) {
-    refs.btnNextLevel.textContent = snapshot.level >= 2 ? 'Play Level 1 Again' : 'Next Level';
+    refs.btnNextLevel.textContent = snapshot.level >= 3 ? 'Play Level 1 Again' : 'Next Level';
   }
   syncHUD(snapshot, timeLimit, refs);
 }
@@ -113,7 +114,13 @@ function initGame() {
   let currentLevelData = createLevel1();
 
   function loadLevel(levelNum) {
-    currentLevelData = levelNum === 2 ? createLevel2() : createLevel1();
+    if (levelNum === 3) {
+      currentLevelData = createLevel3();
+    } else if (levelNum === 2) {
+      currentLevelData = createLevel2();
+    } else {
+      currentLevelData = createLevel1();
+    }
     const targetCount = currentLevelData.zones.filter((z) => z.type === 'target').length;
     insect.x = currentLevelData.spawn.x;
     insect.y = currentLevelData.spawn.y;
@@ -139,11 +146,11 @@ function initGame() {
   });
   refs.btnRestart?.addEventListener('click', () => loadLevel(stateManager.level));
   refs.btnNextLevel?.addEventListener('click', () => {
-    if (stateManager.level >= 2) {
+    if (stateManager.level >= 3) {
       stateManager.score = 0;
       loadLevel(1);
     } else {
-      loadLevel(2);
+      loadLevel(stateManager.level + 1);
     }
   });
   refs.btnReplayWin?.addEventListener('click', () => loadLevel(stateManager.level));
@@ -162,6 +169,9 @@ function initGame() {
         for (const hazard of currentLevelData.hazards) {
           hazard.update(dt);
         }
+        for (const moving of currentLevelData.movingObstacles || []) {
+          moving.update(dt);
+        }
 
         const { dx, dy } = input.getMovementVector(insect);
         insect.applyMovement(dx, dy, dt, input.isDashPressed());
@@ -174,6 +184,7 @@ function initGame() {
           stateManager.lose();
         } else if (
           checkObstacleCollisions(insect, currentLevelData.obstacles) ||
+          checkObstacleCollisions(insect, currentLevelData.movingObstacles || []) ||
           checkHazardCollisions(insect, currentLevelData.hazards)
         ) {
           if (refs.loseSummary) refs.loseSummary.textContent = 'A pollinator collided with an obstacle or hazard!';
@@ -208,9 +219,12 @@ function initGame() {
       insect.update(dt);
     },
     (ctx, width, height) => {
-      renderMeadowEnvironment(ctx, width, height, currentLevelData.zones, stateManager.elapsedTime);
+      renderMeadowEnvironment(ctx, width, height, currentLevelData.zones, stateManager.elapsedTime, currentLevelData.theme);
       for (const obstacle of currentLevelData.obstacles) {
         obstacle.render(ctx);
+      }
+      for (const moving of currentLevelData.movingObstacles || []) {
+        moving.render(ctx);
       }
       for (const hazard of currentLevelData.hazards) {
         hazard.render(ctx);
