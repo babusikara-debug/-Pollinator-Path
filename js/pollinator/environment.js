@@ -55,6 +55,16 @@ export class FloweringZone {
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
 
+    if (this.type === 'target' && this.pollinated) {
+      ctx.strokeStyle = '#142419';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-6, 0);
+      ctx.lineTo(-1, 5);
+      ctx.lineTo(7, -5);
+      ctx.stroke();
+    }
+
     if (this.label) {
       ctx.fillStyle = '#f4f7f0';
       ctx.font = '600 12px sans-serif';
