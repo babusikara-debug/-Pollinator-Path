@@ -1,5 +1,6 @@
 import { FloweringZone } from './environment.js';
 import { StaticObstacle } from './collisionSystem.js';
+import { WindZone } from './windSystem.js';
 
 export function createLevel4() {
   return {
@@ -25,6 +26,9 @@ export function createLevel4() {
     ],
     movingObstacles: [],
     hazards: [],
-    windZones: []
+    windZones: [
+      new WindZone({ x: 320, y: 60, width: 280, height: 140, fx: 65, fy: 0 }),
+      new WindZone({ x: 320, y: 400, width: 280, height: 140, fx: -65, fy: 0 })
+    ]
   };
 }
