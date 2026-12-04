@@ -4,6 +4,7 @@ import { GAME_STATES, StateManager } from './stateManager.js';
 import { FloweringZone, renderMeadowEnvironment } from './environment.js';
 import { Insect } from './insect.js';
 import { InputController } from './inputController.js';
+import { PollinationSystem } from './pollinationSystem.js';
 
 function renderBaseGrid(ctx, width, height) {
   ctx.save();
@@ -97,6 +98,7 @@ function initGame() {
 
   const insect = new Insect({ x: 150, y: 300 });
   const input = new InputController(canvas, engine);
+  const pollination = new PollinationSystem();
 
   engine.start(
     (dt) => {
@@ -111,6 +113,7 @@ function initGame() {
         insect.vy = dy * insect.speed;
         insect.x = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_WIDTH - insect.radius, insect.x + insect.vx * dt));
         insect.y = Math.max(insect.radius, Math.min(CONFIG.LOGICAL_HEIGHT - insect.radius, insect.y + insect.vy * dt));
+        pollination.update(dt, insect, zones, stateManager);
       } else {
         insect.vx = 0;
         insect.vy = 0;
@@ -120,6 +123,7 @@ function initGame() {
     },
     (ctx, width, height) => {
       renderMeadowEnvironment(ctx, width, height, zones, stateManager.elapsedTime);
+      pollination.renderTrail(ctx);
       insect.render(ctx);
     }
   );
